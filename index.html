@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Definite Integral & Area Calculator</title>
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --accent-color: rgba(67, 97, 238, 0.25);
+            --bg-color: #f8f9fa;
+            --panel-bg: #ffffff;
+            --text-dark: #2b2d42;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar Control Panel */
+        .sidebar {
+            width: 360px;
+            background-color: var(--panel-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.03);
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #475569;
+        }
+
+        input[type="text"] {
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px var(--accent-color);
+        }
+
+        .slider-container {
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 5px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--primary-color);
+            cursor: pointer;
+        }
+
+        /* Result Display Box */
+        .result-box {
+            background-color: #ecf3fe;
+            border-left: 4px solid var(--primary-color);
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: auto;
+        }
+
+        .result-formula {
+            font-style: italic;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            color: #1e3a8a;
+        }
+
+        .result-value {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 0.85rem;
+            margin-top: 4px;
+            display: none;
+        }
+
+        /* Main Graph Area */
+        .main-content {
+            flex-grow: 1;
+            position: relative;
+            background: #ffffff;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .instructions {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div>
+            <h2>Integral Calculator</h2>
+            <p class="subtitle">Simpler Alternative to Desmos</p>
+        </div>
+
+        <div class="input-group">
+            <label for="funcInput">Define Function f(x):</label>
+            <input type="text" id="funcInput" value="x^2 - 1" placeholder="e.g., sin(x), x^3 - 2*x">
+            <div id="errorMsg" class="error-message">Invalid expression syntax.</div>
+        </div>
+
+        <div class="input-group">
+            <div class="slider-container">
+                <div class="slider-header">
+                    <label>Lower limit (a):</label>
+                    <span id="valA" style="font-weight:bold;">0.0</span>
+                </div>
+                <input type="range" id="sliderA" min="-5" max="5" step="0.1" value="0">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <div class="slider-container">
+                <div class="slider-header">
+                    <label>Upper limit (b):</label>
+                    <span id="valB" style="font-weight:bold;">2.0</span>
+                </div>
+                <input type="range" id="sliderB" min="-5" max="5" step="0.1" value="2">
+            </div>
+        </div>
+
+        <div class="input-group" style="margin-top: 10px;">
+            <label>Supported Notation:</label>
+            <p class="instructions">
+                • Powers: <code>x^2</code>, <code>x^3</code><br>
+                • Trigs: <code>sin(x)</code>, <code>cos(x)</code>, <code>tan(x)</code><br>
+                • Math: <code>exp(x)</code>, <code>ln(x)</code>, <code>sqrt(x)</code>, <code>pi</code>, <code>e</code><br>
+                • Operations: <code>*</code>, <code>/</code>, <code>+</code>, <code>-</code>
+            </p>
+        </div>
+
+        <div class="result-box">
+            <div class="result-formula">∫<sub>a</sub><sup>b</sup> f(x) dx =</div>
+            <div id="integralResult" class="result-value">0.0000</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <canvas id="graphCanvas"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const funcInput = document.getElementById('funcInput');
+        const sliderA = document.getElementById('sliderA');
+        const sliderB = document.getElementById('sliderB');
+        const valA = document.getElementById('valA');
+        const valB = document.getElementById('valB');
+        const resultValue = document.getElementById('integralResult');
+        const errorMsg = document.getElementById('errorMsg');
+
+        // Coordinate configuration mapping system
+        const config = {
+            minX: -5,
+            maxX: 5,
+            minY: -5,
+            maxY: 5
+        };
+
+        // Resize handler to maintain sharp, scaled resolution canvas rendering
+        function resizeCanvas() {
+            canvas.width = canvas.clientWidth * window.devicePixelRatio;
+            canvas.height = canvas.clientHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            draw();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Custom Safe Mathematical Parser engine
+        function evaluateFunction(x, exprStr) {
+            // Replace algebraic implicit power format ^ with javascript exponent notation **
+            let formatted = exprStr.replace(/([\w\d)]+)\^([\w\d.-]+)/g, "($1)**($2)");
+            // Handle secondary explicit check for simpler replacements
+            formatted = formatted.split('^').join('**');
+            
+            // Map common keywords to JS Math operations dynamically
+            const mathProps = ['sin', 'cos', 'tan', 'sqrt', 'exp', 'abs', 'pow', 'PI', 'E'];
+            mathProps.forEach(prop => {
+                const regex = new RegExp(`\\b${prop}\\b`, 'gi');
+                formatted = formatted.replace(regex, `Math.${prop.toUpperCase()}`);
+            });
+            // Support lowercase 'pi' or 'ln' replacements
+            formatted = formatted.replace(/\bln\b/g, 'Math.log');
+            formatted = formatted.replace(/\bpi\b/g, 'Math.PI');
+            formatted = formatted.replace(/\be\b/g, 'Math.E');
+
+            // Evaluation execution using a isolated runtime argument
+            return new Function('x', `try { return ${formatted}; } catch(e) { return NaN; }`)(x);
+        }
+
+        // Coordinate systems conversion functions
+        function toScreenX(mathX) {
+            const width = canvas.width / window.devicePixelRatio;
+            return ((mathX - config.minX) / (config.maxX - config.minX)) * width;
+        }
+
+        function toScreenY(mathY) {
+            const height = canvas.height / window.devicePixelRatio;
+            return height - (((mathY - config.minY) / (config.maxY - config.minY)) * height);
+        }
+
+        // Numerical Integration Rule Calculation Engine (Simpson's Rule 1/3 for peak numeric precision)
+        function calculateIntegral(a, b, expr) {
+            const n = 1000; // Even number divisions
+            const h = (b - a) / n;
+            let sum = evaluateFunction(a, expr) + evaluateFunction(b, expr);
+
+            for (let i = 1; i < n; i++) {
+                const x = a + i * h;
+                const fx = evaluateFunction(x, expr);
+                if (isNaN(fx) || !isFinite(fx)) continue;
+                sum += (i % 2 === 0) ? 2 * fx : 4 * fx;
+            }
+            return (h / 3) * sum;
+        }
+
+        // Plotting Graphics Pipeline Viewport loop
+        function draw() {
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+
+            // Clear frame
+            ctx.clearRect(0, 0, width, height);
+
+            const expr = funcInput.value;
+            const a = parseFloat(sliderA.value);
+            const b = parseFloat(sliderB.value);
+
+            // Synchronize text numerical indicators
+            valA.textContent = a.toFixed(1);
+            valB.textContent = b.toFixed(1);
+
+            // Test function sanity loop check
+            const testVal = evaluateFunction(0, expr);
+            if (isNaN(testVal) && isNaN(evaluateFunction(1, expr))) {
+                errorMsg.style.display = 'block';
+                return;
+            } else {
+                errorMsg.style.display = 'none';
+            }
+
+            // 1. Draw Axis Grids lines background
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            
+            // X-Grid
+            for(let x = config.minX; x <= config.maxX; x++) {
+                ctx.beginPath();
+                ctx.moveTo(toScreenX(x), 0);
+                ctx.lineTo(toScreenX(x), height);
+                ctx.stroke();
+            }
+            // Y-Grid
+            for(let y = config.minY; y <= config.maxY; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, toScreenY(y));
+                ctx.lineTo(width, toScreenY(y));
+                ctx.stroke();
+            }
+
+            // Draw Core Zero Axes Lines
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            
+            ctx.beginPath(); // X-Axis
+            ctx.moveTo(0, toScreenY(0));
+            ctx.lineTo(width, toScreenY(0));
+            ctx.stroke();
+
+            ctx.beginPath(); // Y-Axis
+            ctx.moveTo(toScreenX(0), 0);
+            ctx.lineTo(toScreenX(0), height);
+            ctx.stroke();
+
+            // 2. Shade Integral Area Boundary Region between [a, b]
+            const startX = Math.min(a, b);
+            const endX = Math.max(a, b);
+            
+            ctx.fillStyle = 'rgba(67, 97, 238, 0.3)';
+            ctx.beginPath();
+            
+            let firstPoint = true;
+            for (let sx = toScreenX(startX); sx <= toScreenX(endX); sx++) {
+                const mathX = config.minX + (sx / width) * (config.maxX - config.minX);
+                const mathY = evaluateFunction(mathX, expr);
+                
+                if (!isNaN(mathY) && isFinite(mathY)) {
+                    if (firstPoint) {
+                        ctx.moveTo(sx, toScreenY(0));
+                        ctx.lineTo(sx, toScreenY(mathY));
+                        firstPoint = false;
+                    } else {
+                        ctx.lineTo(sx, toScreenY(mathY));
+                    }
+                }
+            }
+            ctx.lineTo(toScreenX(endX), toScreenY(0));
+            ctx.closePath();
+            ctx.fill();
+
+            // 3. Render continuous Dynamic Function Curve Line
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            
+            let started = false;
+            for (let sx = 0; sx < width; sx++) {
+                const mathX = config.minX + (sx / width) * (config.maxX - config.minX);
+                const mathY = evaluateFunction(mathX, expr);
+
+                if (!isNaN(mathY) && isFinite(mathY)) {
+                    const sy = toScreenY(mathY);
+                    if (!started) {
+                        ctx.moveTo(sx, sy);
+                        started = true;
+                    } else {
+                        ctx.lineTo(sx, sy);
+                    }
+                }
+            }
+            ctx.stroke();
+
+            // 4. Render Boundary Post Indicator Marks (Sliders anchors)
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            
+            // Line A Anchor
+            ctx.strokeStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.moveTo(toScreenX(a), 0);
+            ctx.lineTo(toScreenX(a), height);
+            ctx.stroke();
+
+            // Line B Anchor
+            ctx.strokeStyle = '#10b981';
+            ctx.beginPath();
+            ctx.moveTo(toScreenX(b), 0);
+            ctx.lineTo(toScreenX(b), height);
+            ctx.stroke();
+            
+            ctx.setLineDash([]); // Reset styling
+
+            // Calculate current mathematical expression value output text update
+            const result = calculateIntegral(a, b, expr);
+            if (!isNaN(result) && isFinite(result)) {
+                resultValue.textContent = result.toFixed(4);
+            } else {
+                resultValue.textContent = "Undefined";
+            }
+        }
+
+        // Live Dynamic DOM Event Hooks 
+        funcInput.addEventListener('input', draw);
+        sliderA.addEventListener('input', draw);
+        sliderB.addEventListener('input', draw);
+
+        // Initial launch configuration trigger run
+        setTimeout(() => {
+            resizeCanvas();
+        }, 50);
+    </script>
+</body>
+</html>
